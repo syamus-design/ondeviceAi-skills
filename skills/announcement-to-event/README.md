@@ -17,7 +17,7 @@ Paste an announcement from a class, club, college, workplace or community group.
 - ⏳ the registration or submission deadline, if there is one
 - 🎒 requirements (what to bring or do)
 - 📢 a ready-to-post reminder message for the group chat, ending with `@everyone`
-- a card with an **Add to calendar** button, which downloads a `.ics` file for the event and the deadline, each with a 1-day-before alert
+- an event card with **Add event to Google Calendar** and **Add deadline** buttons (opens Google Calendar prefilled; tap Save)
 
 It runs fully on-device. There are no API keys, no account and no network calls.
 
@@ -55,7 +55,10 @@ So the skill splits the work:
 - **The LLM** only copies the title, the dates exactly as written, and the requirements.
 - **`run_js`** ([scripts/index.html](scripts/index.html)) works out the dates in local time and
   fills in a year when none is given (the next upcoming date). It drops a deadline that falls
-  after the start date and builds the calendar file.
+  after the start date. The card ([assets/card.html](assets/card.html)) shows the result with Google Calendar links.
+
+Only `text` is required. If the model passes nothing else, the script still finds the
+start date and the deadline (a date after "by", "before", "deadline", "register", "last date").
 
 If the model misses a date, the script searches the original text for one itself.
 

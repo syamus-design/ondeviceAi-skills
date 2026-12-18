@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; background: #14112a; color: #E6EDF3; padding: 16px; }
+    .tag { color: #A78BFA; font-weight: 800; font-size: 12px; letter-spacing: .5px; }
+    .title { font-size: 20px; font-weight: 700; margin: 6px 0 10px; }
+    .row { margin: 4px 0; font-size: 15px; }
+    .btns { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+    a { background: #8B5CF6; color: #fff; padding: 9px 14px; border-radius: 18px; text-decoration: none; font-weight: 700; font-size: 14px; }
+    a.alt { background: transparent; border: 1px solid #8B5CF6; color: #C4B5FD; }
+  </style>
+</head>
+<body>
+  <div class="tag">📅 EVENT</div>
+  <div class="title" id="title"></div>
+  <div id="rows"></div>
+  <div class="btns" id="btns"></div>
+  <script>
+    const p = new URLSearchParams(location.search);
+    const add = (parent, tag, text, cls) => { const el = document.createElement(tag); el.textContent = text; if (cls) el.className = cls; parent.appendChild(el); return el; };
+    document.getElementById('title').textContent = p.get('title') || 'Event';
+    const rows = document.getElementById('rows');
+    add(rows, 'div', '🗓 Starts ' + (p.get('start') || ''), 'row');
+    if (p.get('deadline')) add(rows, 'div', '⏳ Register by ' + p.get('deadline'), 'row');
+    (p.get('reqs') || '').split('\n').filter(Boolean).forEach((r) => add(rows, 'div', '🎒 ' + r, 'row'));
+    const btns = document.getElementById('btns');
+    const link = (label, href, cls) => {
+      if (!/^https:\/\/calendar\.google\.com\//.test(href || '')) return;
+      const a = add(btns, 'a', label, cls); a.href = href; a.target = '_blank'; a.rel = 'noopener';
+    };
+    link('Add event to Google Calendar', p.get('event_link'));
+    link('Add deadline', p.get('deadline_link'), 'alt');
+  </script>
+</body>
+</html>

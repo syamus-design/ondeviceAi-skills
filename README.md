@@ -25,7 +25,7 @@ local time instead.
 
 | Skill | What it does |
 |---|---|
-| [announcement-to-event](skills/announcement-to-event/SKILL.md) | Announcement → event, registration deadline, requirements, `@everyone` reminder text, and an `.ics` "Add to calendar" card. |
+| [announcement-to-event](skills/announcement-to-event/SKILL.md) | Announcement → event, registration deadline, requirements, `@everyone` reminder text, and an event card with Google Calendar buttons. |
 
 ### Example
 

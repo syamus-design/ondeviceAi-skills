@@ -1,58 +1,79 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"></head>
+<head><meta charset="UTF-8"><title>Announcement to Event</title></head>
 <body>
 <script>
   // Deterministic, local-time date parsing (avoids the UTC "one day early" bug).
-  const MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   const DAY_MS = 86400000;
 
   function parseDate(raw, now) {
     if (!raw) return null;
     const s = String(raw).toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g, '$1').replace(/,/g, ' ');
-    let y = null, m = null, d = null, m2;
-    if ((m2 = s.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/))) { y = +m2[1]; m = +m2[2] - 1; d = +m2[3]; }
-    else if ((m2 = s.match(/\b(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?\b/))) {
-      d = +m2[1]; m = +m2[2] - 1; if (m2[3]) y = +m2[3] < 100 ? 2000 + +m2[3] : +m2[3];
+    let y = null, m = null, d = null, mt;
+    if ((mt = s.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/))) { y = +mt[1]; m = +mt[2] - 1; d = +mt[3]; }
+    else if ((mt = s.match(/\b(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?\b/))) {
+      d = +mt[1]; m = +mt[2] - 1; if (mt[3]) y = +mt[3] < 100 ? 2000 + +mt[3] : +mt[3];
     } else {
-      const mi = MONTHS.findIndex((mo) => new RegExp('\\b' + mo + '[a-z]*\\b').test(s));
-      if (mi < 0) return null;
-      m = mi;
-      const dm = s.match(/\b(\d{1,2})\b/); if (!dm) return null; d = +dm[1];
-      const ym = s.match(/\b(20\d{2})\b/); if (ym) y = +ym[1];
+      // Find "<month> <day>" or "<day> <month>" close together.
+      const re = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b|\b(\d{1,2})\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*/;
+      mt = s.match(re);
+      if (!mt) return null;
+      if (mt[1]) { m = MONTHS.indexOf(mt[1]); d = +mt[2]; } else { d = +mt[3]; m = MONTHS.indexOf(mt[4]); }
+      const ym = s.slice(mt.index, mt.index + 30).match(/\b(20\d{2})\b/); if (ym) y = +ym[1];
     }
-    if (m < 0 || m > 11 || d < 1 || d > 31) return null;
+    if (!(m >= 0 && m <= 11) || d < 1 || d > 31) return null;
     let date = new Date(y || now.getFullYear(), m, d, 9, 0, 0);
     if (!y && date.getTime() < now.getTime() - DAY_MS) date = new Date(now.getFullYear() + 1, m, d, 9, 0, 0);
     return date;
   }
 
-  const fmt = (dt) => dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-  const icsDate = (dt) => `${dt.getFullYear()}${String(dt.getMonth() + 1).padStart(2, '0')}${String(dt.getDate()).padStart(2, '0')}`;
-  const esc = (t) => String(t || '').replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
-
-  function buildIcs(title, start, deadline, desc) {
-    const ev = (summary, dt) => [
-      'BEGIN:VEVENT', `UID:${Date.now()}-${Math.random().toString(36).slice(2)}@announcement-to-event`,
-      `DTSTART;VALUE=DATE:${icsDate(dt)}`, `DTEND;VALUE=DATE:${icsDate(new Date(dt.getTime() + DAY_MS))}`,
-      `SUMMARY:${esc(summary)}`, `DESCRIPTION:${esc(desc)}`,
-      'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', `DESCRIPTION:${esc(summary)}`, 'END:VALARM', 'END:VEVENT',
-    ].join('\r\n');
-    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ondeviceAi-skills//announcement-to-event//EN',
-      ev(title, start), deadline ? ev('Register: ' + title, deadline) : null, 'END:VCALENDAR']
-      .filter(Boolean).join('\r\n');
+  // Scan free text: first date = start, a date after "by/before/deadline/last date/register" = deadline.
+  function scanText(text, now) {
+    const s = String(text || '');
+    const re = /\b(?:\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[\/.]\d{1,2}(?:[\/.]\d{2,4})?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+20\d{2})?|\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?:,?\s+20\d{2})?)/gi;
+    let start = null, deadline = null, mt;
+    while ((mt = re.exec(s))) {
+      const dt = parseDate(mt[0], now);
+      if (!dt) continue;
+      const before = s.slice(Math.max(0, mt.index - 40), mt.index).toLowerCase();
+      if (/(by|before|deadline|last date|register|due|until|till)\W*(on\W*)?$/.test(before)) { if (!deadline) deadline = dt; }
+      else if (!start) start = dt;
+    }
+    return { start, deadline };
   }
+
+  function toList(v) {
+    if (Array.isArray(v)) return v.map(String).map((x) => x.trim()).filter(Boolean);
+    if (typeof v === 'string' && v.trim()) return v.split(/[\n;,]+/).map((x) => x.trim()).filter(Boolean);
+    return [];
+  }
+
+  function toInput(data) {
+    if (data && typeof data === 'object') return data;
+    try { const o = JSON.parse(data); return typeof o === 'string' ? JSON.parse(o) : (o || {}); }
+    catch (_) { return { text: String(data || '') }; }
+  }
+
+  const fmt = (dt) => dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const ymd = (dt) => `${dt.getFullYear()}${String(dt.getMonth() + 1).padStart(2, '0')}${String(dt.getDate()).padStart(2, '0')}`;
+  const gcal = (title, dt, details) => 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+    + '&text=' + encodeURIComponent(title)
+    + '&dates=' + ymd(dt) + '/' + ymd(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 1))
+    + '&details=' + encodeURIComponent(details);
 
   window['ai_edge_gallery_get_result'] = async (data) => {
     try {
-      const j = JSON.parse(data || '{}');
+      const j = toInput(data);
       const now = new Date();
-      const start = parseDate(j.start_text, now) || parseDate(j.text, now);
-      if (!start) return JSON.stringify({ error: 'No event date found. Ask the user for the date.' });
-      let deadline = parseDate(j.deadline_text, now);
+      const text = String(j.text || j.announcement || '');
+      const scanned = scanText(text, now);
+      const start = parseDate(j.start_text || j.start || j.date, now) || scanned.start;
+      if (!start) return JSON.stringify({ error: 'No event date found in the announcement. Ask the user for the date.' });
+      let deadline = parseDate(j.deadline_text || j.deadline, now) || scanned.deadline;
       if (deadline && deadline > start) deadline = null;
-      const title = String(j.title || 'Event').slice(0, 80);
-      const reqs = Array.isArray(j.requirements) ? j.requirements.slice(0, 5).map(String) : [];
+      const title = String(j.title || text.split(/[.!\n]/)[0] || 'Event').trim().slice(0, 80) || 'Event';
+      const reqs = toList(j.requirements).slice(0, 5);
 
       const reminder = [
         `📢 Reminder: ${title}`,
@@ -62,34 +83,30 @@
         '@everyone',
       ].filter(Boolean).join('\n');
 
-      const ics = buildIcs(title, start, deadline, String(j.text || '').slice(0, 500));
+      const details = text.slice(0, 400);
+      const q = new URLSearchParams({
+        title,
+        start: fmt(start),
+        deadline: deadline ? fmt(deadline) : '',
+        reqs: reqs.join('\n'),
+        event_link: gcal(title, start, details),
+        deadline_link: deadline ? gcal('Register: ' + title, deadline, details) : '',
+      });
+
       return JSON.stringify({
-        result: JSON.stringify({
-          title,
-          start: fmt(start),
-          deadline: deadline ? fmt(deadline) : null,
-          requirements: reqs,
-          reminder_message: reminder,
-        }),
-        webview: { url: 'data:text/html;charset=utf-8,' + encodeURIComponent(card(title, start, deadline, reqs, ics)), aspectRatio: 1.4 },
+        result: [
+          `Title: ${title}`,
+          `Start: ${fmt(start)}`,
+          `Deadline: ${deadline ? fmt(deadline) : 'none'}`,
+          `Requirements: ${reqs.length ? reqs.join('; ') : 'none'}`,
+          `Reminder message:\n${reminder}`,
+        ].join('\n'),
+        webview: { url: 'card.html?' + q.toString(), aspectRatio: 1.2 },
       });
     } catch (e) {
-      return JSON.stringify({ error: 'Failed: ' + e.message });
+      return JSON.stringify({ error: 'Failed to process announcement: ' + e.message });
     }
   };
-
-  function card(title, start, deadline, reqs, ics) {
-    const h = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
-    return `<body style="margin:0;font-family:sans-serif;background:#14112a;color:#E6EDF3;padding:14px">
-      <div style="color:#A78BFA;font-weight:800;font-size:12px">📅 EVENT</div>
-      <div style="font-size:18px;font-weight:700;margin:6px 0">${h(title)}</div>
-      <div>🗓 ${h(fmt(start))}</div>
-      ${deadline ? `<div>⏳ Register by ${h(fmt(deadline))}</div>` : ''}
-      ${reqs.map((r) => `<div>🎒 ${h(r)}</div>`).join('')}
-      <a download="event.ics" href="${href}" style="display:inline-block;margin-top:12px;background:#8B5CF6;color:#fff;padding:8px 14px;border-radius:16px;text-decoration:none;font-weight:700">Add to calendar</a>
-    </body>`;
-  }
 </script>
 </body>
 </html>

@@ -10,7 +10,8 @@ On-device LLM agent skills in the Google AI Edge Gallery format. Each skill live
 - `SKILL.md` with frontmatter `name` (must equal the folder name) and `description` (one sentence; this is what the model uses to pick the skill).
 - Optional `scripts/index.html` exposing `window['ai_edge_gallery_get_result'] = async (data) => string`.
   - `data` is a JSON string. Return `JSON.stringify({ result })` or `JSON.stringify({ error })`.
-  - Optional extras: `image: { base64 }`, `webview: { url, aspectRatio }`.
+  - Optional extras: `image: { base64 }`, `webview: { url, aspectRatio }`. Webview `url` must be absolute or a file in the skill's `assets/` folder (pass data via query params). Never use `data:` URLs.
+- Accept `data` defensively: it may be an object, double-encoded JSON, or plain text; arrays may arrive as strings. Make every field except the main text optional.
 
 ## Rules
 - **Model understands, code computes.** Instruct the model to copy values verbatim; do all date, time, and math work in JS.
