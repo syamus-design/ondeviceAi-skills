@@ -1,0 +1,78 @@
+# Announcement to Event: turn any announcement into a calendar event, offline
+
+**Skill URL** (AI Edge Gallery → Agent Skills → Add from URL):
+
+```
+https://raw.githubusercontent.com/syamus-design/ondeviceAi-skills/main/skills/announcement-to-event
+```
+
+**Source:** https://github.com/syamus-design/ondeviceAi-skills (Apache-2.0)
+
+## What it does
+
+Paste an announcement from a class, club, college, workplace or community group. The skill gives you:
+
+- 📅 a short event title
+- 🗓 the start date
+- ⏳ the registration or submission deadline, if there is one
+- 🎒 requirements (what to bring or do)
+- 📢 a ready-to-post reminder message for the group chat, ending with `@everyone`
+- a card with an **Add to calendar** button, which downloads a `.ics` file for the event and the deadline, each with a 1-day-before alert
+
+It runs fully on-device. There are no API keys, no account and no network calls.
+
+## Example
+
+**Prompt:**
+
+> Make an event from this: *Competitive coding training starts January 5. Students must register by December 25 and bring their own laptops.*
+
+**Result:**
+
+```text
+📅 Competitive Coding Training
+🗓 Starts Tue, Jan 5, 2027
+⏳ Register by Fri, Dec 25, 2026
+🎒 Bring own laptop
+```
+
+Reminder text to copy:
+
+```text
+📢 Reminder: Competitive Coding Training
+🗓 Starts Tue, Jan 5, 2027
+⏳ Register by Fri, Dec 25, 2026
+🎒 Bring own laptop
+@everyone
+```
+
+## How it works: the model reads, the code calculates
+
+Small on-device models read text well but often get dates wrong. A common bug is
+`new Date("2027-01-05")`, which is read as UTC and shows **one day early** in the Americas.
+So the skill splits the work:
+
+- **The LLM** only copies the title, the dates exactly as written, and the requirements.
+- **`run_js`** ([scripts/index.html](scripts/index.html)) works out the dates in local time and
+  fills in a year when none is given (the next upcoming date). It drops a deadline that falls
+  after the start date and builds the calendar file.
+
+If the model misses a date, the script searches the original text for one itself.
+
+## Setup
+
+None. No token or API key is needed.
+
+1. Agent Skills → **Add from URL** → paste the skill URL above.
+2. Try prompts like:
+   - "Create an event from this announcement: …"
+   - "When is the deadline and what do I need to bring? …"
+
+## Tested
+
+- Gemma models in AI Edge Gallery (Android)
+- Node unit tests for the date logic: `node tests/announcement-to-event.test.js`
+
+## Screenshots
+
+<!-- Add screenshots/chat-reply.png and screenshots/event-card.png -->
