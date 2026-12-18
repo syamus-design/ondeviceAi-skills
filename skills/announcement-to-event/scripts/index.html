@@ -13,7 +13,12 @@
     let y = null, m = null, d = null, mt;
     if ((mt = s.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/))) { y = +mt[1]; m = +mt[2] - 1; d = +mt[3]; }
     else if ((mt = s.match(/\b(\d{1,2})[\/.](\d{1,2})(?:[\/.](\d{2,4}))?\b/))) {
-      d = +mt[1]; m = +mt[2] - 1; if (mt[3]) y = +mt[3] < 100 ? 2000 + +mt[3] : +mt[3];
+      const a = +mt[1], b = +mt[2];
+      // Unambiguous if one part > 12; otherwise follow the device locale (US = month first).
+      const lang = (typeof navigator !== 'undefined' && navigator.language) || 'en-US';
+      const monthFirst = a > 12 ? false : b > 12 ? true : /^en-US|^en-PH|^es-US/i.test(lang);
+      if (monthFirst) { m = a - 1; d = b; } else { d = a; m = b - 1; }
+      if (mt[3]) y = +mt[3] < 100 ? 2000 + +mt[3] : +mt[3];
     } else {
       // Find "<month> <day>" or "<day> <month>" close together.
       const re = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})\b|\b(\d{1,2})\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*/;

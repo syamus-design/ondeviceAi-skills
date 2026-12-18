@@ -32,7 +32,9 @@ const run = async (o) => JSON.parse(await window.ai_edge_gallery_get_result(type
   r = await run(JSON.stringify(JSON.stringify({ text, requirements: ['Laptop', 'ID card'] })));
   assert.match(r.result, /Laptop; ID card/);
   r = await run('Workshop on 12/08/2030 in hall B');
-  assert.match(r.result, /Aug 12/);
+  assert.match(r.result, /Dec 8/); // Node default locale en-US: month first
+  r = await run('Workshop on 25/08/2030');
+  assert.match(r.result, /Aug 25/); // unambiguous day first
 
   // ISO date must not shift a day (UTC bug)
   r = await run({ text: 'x', start_text: '2030-03-10' });

@@ -1,17 +1,22 @@
 ---
 name: announcement-to-event
-description: Turn an announcement (class, club, college, workplace, community) into a calendar event with deadline, requirements, and a group reminder message.
+description: Read a pasted announcement, notice, or circular and extract its date, registration deadline, and requirements, then write an @everyone group reminder. Use whenever the user pastes announcement text.
 ---
 
 # Announcement to Event
 
 Runs fully on-device. No API key needed.
 
+Use this skill (not a generic calendar skill) whenever the user pastes a longer
+announcement, notice, circular, or admin post, especially one with a deadline,
+"register by", "last date", or things to bring.
+
 ## Examples
 
-- "Make an event from this announcement: ..."
+- "Announcement: ..."
+- "Read this notice: ..."
 - "When is the deadline and what do I need to bring? ..."
-- "Create a reminder for my group from this: ..."
+- "Write a group reminder for this: ..."
 
 ## Instructions
 
