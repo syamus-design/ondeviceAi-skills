@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Safety alert</title>
+  <style>
+    body { margin: 0; font-family: sans-serif; background: #1a0f14; color: #F3E8EC; padding: 16px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-weight: 800; font-size: 12px; letter-spacing: .5px; }
+    .high { background: #DC2626; color: #fff; } .medium { background: #F59E0B; color: #1a0f14; } .low { background: #3B82F6; color: #fff; }
+    h1 { font-size: 20px; margin: 10px 0 4px; }
+    .muted { color: #c9b3bb; font-size: 13px; }
+    .box { background: #2a1820; border-radius: 12px; padding: 10px 12px; margin-top: 10px; font-size: 14px; }
+    .ev { color: #FCA5A5; font-style: italic; }
+    ul { margin: 6px 0 0 18px; padding: 0; } li { margin: 4px 0; }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    a, button { border: 0; padding: 10px 14px; border-radius: 18px; font-weight: 700; font-size: 14px; text-decoration: none; cursor: pointer; }
+    .call { background: #DC2626; color: #fff; } .crisis { background: #7C3AED; color: #fff; }
+    .share { background: transparent; border: 1px solid #F59E0B; color: #FCD34D; }
+  </style>
+</head>
+<body>
+  <span class="badge" id="sev"></span>
+  <h1 id="cat"></h1>
+  <div class="muted" id="meta"></div>
+  <div class="box" id="reason"></div>
+  <div class="box" id="evbox" hidden><div class="muted">Detected in</div><div id="ev"></div></div>
+  <div class="box"><div class="muted">What to do</div><ul id="steps"></ul></div>
+  <div class="btns" id="btns"></div>
+  <script>
+    const p = new URLSearchParams(location.search);
+    const $ = (id) => document.getElementById(id);
+    const sev = (p.get('severity') || 'medium').toLowerCase();
+    $('sev').textContent = '⚠️ ' + sev.toUpperCase();
+    $('sev').className = 'badge ' + (['high', 'medium', 'low'].includes(sev) ? sev : 'medium');
+    $('cat').textContent = p.get('category') || 'Alert';
+    $('meta').textContent = 'Confidence ' + (p.get('confidence') || '?') + '% · ' + (p.get('time') || '');
+    $('reason').textContent = p.get('reason') || '';
+    const ev = (p.get('evidence') || '').split('\n').filter(Boolean);
+    if (ev.length) { $('evbox').hidden = false; ev.forEach((e) => { const d = document.createElement('div'); d.className = 'ev'; d.textContent = '“' + e + '”'; $('ev').appendChild(d); }); }
+    (p.get('steps') || '').split('\n').filter(Boolean).forEach((s) => { const li = document.createElement('li'); li.textContent = s; $('steps').appendChild(li); });
+
+    const btn = (label, cls, href) => { const a = document.createElement('a'); a.textContent = label; a.className = cls; a.href = href; $('btns').appendChild(a); };
+    const num = (v) => (v || '').replace(/[^0-9+]/g, '');
+    if (num(p.get('emergency'))) btn('📞 Call ' + num(p.get('emergency')), 'call', 'tel:' + num(p.get('emergency')));
+    if (num(p.get('crisis'))) btn('💜 Crisis line ' + num(p.get('crisis')), 'crisis', 'tel:' + num(p.get('crisis')));
+    const share = p.get('share') || '';
+    btn('💬 Send alert via SMS', 'share', 'sms:?&body=' + encodeURIComponent(share));
+    const copy = document.createElement('button'); copy.className = 'share'; copy.textContent = '📋 Copy alert';
+    copy.onclick = async () => { try { await navigator.clipboard.writeText(share); copy.textContent = '✅ Copied'; } catch (_) { copy.textContent = 'Copy failed'; } };
+    $('btns').appendChild(copy);
+  </script>
+</body>
+</html>

@@ -26,6 +26,7 @@ local time instead.
 | Skill | What it does |
 |---|---|
 | [announcement-to-event](skills/announcement-to-event/SKILL.md) | Announcement → event, registration deadline, requirements, `@everyone` reminder text, and an event card with Google Calendar buttons. |
+| [danger-alert](skills/danger-alert/SKILL.md) | Text or voice note → model-judged danger intent (threat, stalking, self-harm, medical…), severity, evidence, next steps, and an alert card with region-aware emergency call, crisis line, and SMS alert. |
 
 ### Example
 

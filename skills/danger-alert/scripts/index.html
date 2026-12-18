@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Danger Alert</title></head>
+<body>
+<script>
+  // Detection is done by the model. This script only validates its output,
+  // picks region-appropriate help numbers, and builds the alert.
+  const CATEGORIES = ['threat', 'violence', 'harassment', 'stalking', 'self_harm', 'medical', 'abuse', 'distress', 'none'];
+  const SEVERITIES = ['none', 'low', 'medium', 'high'];
+  const LABEL = {
+    threat: 'Threat', violence: 'Violence', harassment: 'Harassment', stalking: 'Stalking',
+    self_harm: 'Self-harm risk', medical: 'Medical emergency', abuse: 'Abuse', distress: 'Distress', none: 'No danger',
+  };
+
+  function toInput(data) {
+    if (data && typeof data === 'object') return data;
+    try { const o = JSON.parse(data); return typeof o === 'string' ? JSON.parse(o) : (o || {}); }
+    catch (_) { return { text: String(data || '') }; }
+  }
+
+  function region() {
+    const lang = (typeof navigator !== 'undefined' && navigator.language) || 'en-US';
+    return (lang.split('-')[1] || 'US').toUpperCase();
+  }
+
+  // Emergency and crisis numbers by region (fallback: 112, works on most mobile networks).
+  const HELP = {
+    US: { emergency: '911', crisis: '988', crisisName: '988 Suicide & Crisis Lifeline' },
+    CA: { emergency: '911', crisis: '988', crisisName: '988 Suicide Crisis Helpline' },
+    GB: { emergency: '999', crisis: '116123', crisisName: 'Samaritans' },
+    IN: { emergency: '112', crisis: '14416', crisisName: 'Tele-MANAS' },
+    AU: { emergency: '000', crisis: '131114', crisisName: 'Lifeline' },
+  };
+
+  function actions(category, severity, help) {
+    const a = [];
+    if (severity === 'high') a.push(`Call emergency services (${help.emergency}) if anyone is in immediate danger.`);
+    if (category === 'self_harm') a.push(`Reach out to ${help.crisisName || 'a local crisis line'}${help.crisis ? ` (${help.crisis})` : ''}. Stay with the person if you can.`);
+    if (category === 'medical') a.push('Check breathing and responsiveness; follow the dispatcher\'s instructions.');
+    if (['threat', 'harassment', 'stalking', 'abuse'].includes(category)) {
+      a.push('Save screenshots or recordings as evidence. Do not delete the messages.');
+      a.push('Tell a trusted person where you are and share your location.');
+      if (severity !== 'low') a.push('Report it to the platform and to local police.');
+    }
+    if (category === 'violence' || category === 'distress') a.push('Move to a safe, public place and contact a trusted person.');
+    if (severity === 'low') a.push('Keep an eye on it; check in with the person.');
+    return [...new Set(a)];
+  }
+
+  window['ai_edge_gallery_get_result'] = async (data) => {
+    try {
+      const j = toInput(data);
+      let category = String(j.category || 'none').toLowerCase().replace(/[\s-]+/g, '_');
+      if (!CATEGORIES.includes(category)) category = 'distress';
+      let severity = String(j.severity || 'none').toLowerCase();
+      if (!SEVERITIES.includes(severity)) severity = 'medium';
+      if (category === 'none') severity = 'none';
+      if (severity === 'none') category = 'none';
+      let confidence = Number(j.confidence);
+      if (!(confidence >= 0 && confidence <= 1)) confidence = 0.5;
+      const reason = String(j.reason || '').slice(0, 300);
+      const evidence = String(j.evidence || '').split(/[;\n]+/).map((s) => s.trim()).filter(Boolean).slice(0, 5);
+      const who = String(j.who_at_risk || 'unknown');
+
+      if (severity === 'none') {
+        return JSON.stringify({ result: `No danger detected. ${reason}`.trim() });
+      }
+
+      const help = HELP[region()] || { emergency: '112', crisis: '', crisisName: '' };
+      const steps = actions(category, severity, help);
+      const time = new Date().toLocaleString();
+      const share = [
+        `⚠️ Safety alert (${severity.toUpperCase()}): ${LABEL[category]}`,
+        reason,
+        evidence.length ? `Words: "${evidence.join('", "')}"` : null,
+        `Time: ${time}`,
+        'Please check on me / this person.',
+      ].filter(Boolean).join('\n');
+
+      const q = new URLSearchParams({
+        category: LABEL[category], severity, confidence: String(Math.round(confidence * 100)),
+        reason, evidence: evidence.join('\n'), steps: steps.join('\n'), share, time,
+        emergency: severity === 'high' ? help.emergency : '',
+        crisis: category === 'self_harm' ? help.crisis : '',
+      });
+
+      return JSON.stringify({
+        result: [
+          `Alert: ${LABEL[category]} · severity ${severity} · confidence ${Math.round(confidence * 100)}%`,
+          `Why: ${reason}`,
+          evidence.length ? `Evidence: ${evidence.join('; ')}` : null,
+          `Who may be at risk: ${who}`,
+          `Suggested actions:\n- ${steps.join('\n- ')}`,
+          `Alert message to share with a trusted contact:\n${share}`,
+        ].filter(Boolean).join('\n'),
+        webview: { url: 'alert.html?' + q.toString(), aspectRatio: 0.9 },
+      });
+    } catch (e) {
+      return JSON.stringify({ error: 'Failed to create alert: ' + e.message });
+    }
+  };
+</script>
+</body>
+</html>

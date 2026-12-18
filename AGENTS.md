@@ -20,7 +20,8 @@ On-device LLM agent skills in the Google AI Edge Gallery format. Each skill live
 - No external CDN dependencies unless unavoidable; prefer vanilla JS.
 - Escape any user text inserted into HTML.
 - Keep `SKILL.md` short. On-device context windows are small.
-- Do not reference any specific commercial app or product; keep skills generic.
+- Do not reference any specific commercial app or product in skill logic or `SKILL.md`; a support contact line in a skill's `README.md` is allowed.
+- Skills that judge intent (e.g. danger-alert) must let the model decide; JS only validates and formats. Do not add keyword rules.
 
 ## Before committing
 - `node tests/<skill>.test.js` passes.
