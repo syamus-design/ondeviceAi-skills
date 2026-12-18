@@ -55,6 +55,14 @@
     catch (_) { return { text: String(data || '') }; }
   }
 
+  // Every string value in the input, however the model named or nested the fields.
+  function allStrings(v, out = []) {
+    if (typeof v === 'string') out.push(v);
+    else if (Array.isArray(v)) v.forEach((x) => allStrings(x, out));
+    else if (v && typeof v === 'object') Object.values(v).forEach((x) => allStrings(x, out));
+    return out;
+  }
+
   const fmt = (dt) => dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   const ymd = (dt) => `${dt.getFullYear()}${String(dt.getMonth() + 1).padStart(2, '0')}${String(dt.getDate()).padStart(2, '0')}`;
   const gcal = (title, dt, details) => 'https://calendar.google.com/calendar/render?action=TEMPLATE'
@@ -64,13 +72,18 @@
 
   window['ai_edge_gallery_get_result'] = async (data) => {
     try {
-      const j = toInput(data);
+      let j = toInput(data);
+      if (j && typeof j.data !== 'undefined' && !j.text) j = { ...j, ...toInput(j.data) };
       const now = new Date();
-      const text = String(j.text || j.announcement || '');
+      const everything = allStrings(j).join('\n');
+      const text = String(j.text || j.announcement || j.message || j.content || everything);
       const scanned = scanText(text, now);
-      const start = parseDate(j.start_text || j.start || j.date, now) || scanned.start;
-      if (!start) return JSON.stringify({ error: 'No event date found in the announcement. Ask the user for the date.' });
-      let deadline = parseDate(j.deadline_text || j.deadline, now) || scanned.deadline;
+      const scannedAll = scanned.start ? scanned : scanText(everything, now);
+      const start = parseDate(j.start_text || j.start || j.date || j.event_date, now) || scannedAll.start || scannedAll.deadline;
+      if (!start) {
+        return JSON.stringify({ result: 'No date was found in the announcement. Tell the user no date was found and show the announcement text back. Do not ask about date formats.' });
+      }
+      let deadline = parseDate(j.deadline_text || j.deadline || j.registration_deadline, now) || scannedAll.deadline;
       if (deadline && deadline > start) deadline = null;
       const title = String(j.title || text.split(/[.!\n]/)[0] || 'Event').trim().slice(0, 80) || 'Event';
       const reqs = toList(j.requirements).slice(0, 5);

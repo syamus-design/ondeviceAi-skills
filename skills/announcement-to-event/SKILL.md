@@ -25,8 +25,9 @@ Call the `run_js` tool with the following exact parameters:
   - deadline_text: String, optional. The registration deadline exactly as written, e.g. "December 25".
   - requirements: String, optional. Things to bring or do, separated by semicolons.
 
-Do not convert or calculate dates yourself. The tool resolves them.
+Do not convert or calculate dates yourself, and never ask the user for a date
+format. Pass the text as written; the tool understands "January 5", "5th Jan",
+"12/08/2027", and "2027-01-05".
 
 After the tool returns, reply with the title, start date, deadline, requirements,
-and the reminder message in a quote block. If the tool returns an error, ask the
-user for the event date.
+and the reminder message in a quote block.

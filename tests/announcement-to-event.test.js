@@ -42,9 +42,15 @@ const run = async (o) => JSON.parse(await window.ai_edge_gallery_get_result(type
   r = await run({ text: 'x', start_text: '2030-03-10', deadline_text: '2030-04-01' });
   assert.match(r.result, /Deadline: none/);
 
-  // No date at all
+  // Model used unexpected field names / nesting
+  r = await run({ announcement_text: text });
+  assert.match(r.result, /Start: .*Jan 5/);
+  r = await run({ data: { message: text } });
+  assert.match(r.result, /Deadline: .*Dec 25/);
+
+  // No date at all: no error, tells model not to ask about formats
   r = await run({ text: 'Hello everyone' });
-  assert.ok(r.error);
+  assert.match(r.result, /No date was found/);
 
   console.log('announcement-to-event: all tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });
