@@ -25,7 +25,7 @@ It runs fully on-device. There are no API keys, no account and no network calls.
 
 **Prompt:**
 
-> Make an event from this: *Competitive coding training starts January 5. Students must register by December 25 and bring their own laptops.*
+> Announcement: *Competitive coding training starts January 5. Students must register by December 25 and bring their own laptops.*
 
 **Result:**
 
@@ -67,8 +67,8 @@ If the model misses a date, the script searches the original text for one itself
 None. No token or API key is needed.
 
 1. Agent Skills → **Add from URL** → paste the skill URL above.
-2. Try prompts like:
-   - "Create an event from this announcement: …"
+2. Start a new chat and try prompts like:
+   - "Announcement: …"
    - "When is the deadline and what do I need to bring? …"
 
 ## Tested
@@ -79,3 +79,9 @@ None. No token or API key is needed.
 ## Screenshots
 
 <!-- Add screenshots/chat-reply.png and screenshots/event-card.png -->
+
+## Tips
+
+- Paste the URL exactly, ending at `announcement-to-event` (no trailing `/` or `/SKILL.md`).
+- Numeric dates follow the phone's language setting: `12/08/2027` is Dec 8 on en-US, Aug 12 elsewhere. `25/08` is always Aug 25.
+- If the built-in calendar skill answers instead, start the message with `Announcement:` or `Use announcement-to-event:`.
