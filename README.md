@@ -47,7 +47,7 @@ Output:
 1. Open **AI Edge Gallery** → Agent Skills → **Add from URL**.
 2. Paste:
    ```
-   https://raw.githubusercontent.com/syamus-design/ondeviceAi-skills/main/skills/announcement-to-event
+   https://syamus-design.github.io/ondeviceAi-skills/skills/announcement-to-event
    ```
 3. Ask: *"Make an event from this announcement: …"*
 

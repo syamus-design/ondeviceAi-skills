@@ -3,7 +3,7 @@
 **Skill URL** (AI Edge Gallery → Agent Skills → Add from URL):
 
 ```
-https://raw.githubusercontent.com/syamus-design/ondeviceAi-skills/main/skills/announcement-to-event
+https://syamus-design.github.io/ondeviceAi-skills/skills/announcement-to-event
 ```
 
 **Source:** https://github.com/syamus-design/ondeviceAi-skills (Apache-2.0)
